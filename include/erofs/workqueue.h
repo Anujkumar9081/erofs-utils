@@ -10,7 +10,7 @@ typedef void *(*erofs_wq_func_t)(struct erofs_workqueue *, void *);
 
 struct erofs_work {
 	struct erofs_work *next;
-	void (*fn)(struct erofs_work *work, void *tlsp);
+	int (*fn)(struct erofs_work *work, void *tlsp);
 };
 
 struct erofs_workqueue {
@@ -18,11 +18,14 @@ struct erofs_workqueue {
 	pthread_mutex_t lock;
 	pthread_cond_t cond_empty;
 	pthread_cond_t cond_full;
+	pthread_cond_t cond_idle;
 	pthread_t *workers;
 	unsigned int nworker;
 	unsigned int max_jobs;
 	unsigned int job_count;
+	unsigned int working_count;
 	bool shutdown;
+	int retval;
 	erofs_wq_func_t on_start, on_exit;
 };
 
@@ -31,4 +34,5 @@ int erofs_alloc_workqueue(struct erofs_workqueue *wq, unsigned int nworker,
 			  erofs_wq_func_t on_exit);
 int erofs_queue_work(struct erofs_workqueue *wq, struct erofs_work *work);
 int erofs_destroy_workqueue(struct erofs_workqueue *wq);
+int erofs_wait_workqueue(struct erofs_workqueue *wq);
 #endif
